@@ -1,0 +1,311 @@
+@import 'tailwindcss';
+
+@theme {
+  /* Paper, ink, hairline */
+  --color-paper: #f8f7f4;
+  --color-sheet: #fdfcfa;
+  --color-shelf: #f0eee9;
+  --color-ink: #18181b;
+  --color-ink-2: #3f3f46;
+  --color-ink-3: #5c5c66;
+  --color-ink-4: #8a8a93;
+  --color-hairline: #e4e4e7;
+  --color-rule: #d4d4d8;
+
+  /* Semantic feedback — pure hues for marks, deepened hues for text */
+  --color-clean: #10b981;
+  --color-clean-ink: #047857;
+  --color-clean-wash: #e7f6ef;
+  --color-drift: #f59e0b;
+  --color-drift-ink: #a35207;
+  --color-drift-wash: #fdf3e1;
+  --color-miss: #ef4444;
+  --color-miss-ink: #b91c1c;
+  --color-miss-wash: #fcebea;
+
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Newsreader Variable', 'Lora', Georgia, serif;
+  --font-mono: 'JetBrains Mono Variable', ui-monospace, 'SFMono-Regular', monospace;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-paper);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: #18181b;
+    color: #f8f7f4;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  * {
+    scrollbar-color: var(--color-rule) transparent;
+    scrollbar-width: thin;
+  }
+}
+
+@layer components {
+  /* Anything pressable gets the same 160ms press. */
+  .press {
+    transition:
+      transform 160ms var(--ease-out),
+      background-color 120ms ease,
+      color 120ms ease,
+      box-shadow 120ms ease;
+  }
+  .press:active:not(:disabled) {
+    transform: scale(0.97);
+  }
+
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'zero' 0;
+  }
+
+  /* ----- Teleprompter words ----- */
+  .word {
+    position: relative;
+    border-radius: 3px;
+    transition: color 120ms ease;
+    /* the underline mark is a background so it can draw in from the left */
+    background-repeat: no-repeat;
+    background-position: 0 calc(100% - 0.02em);
+    background-size: 0% 3px;
+    padding-bottom: 0.06em;
+  }
+  .word[data-state='pending'] {
+    color: var(--color-ink);
+  }
+  .word[data-state='upcoming'] {
+    color: color-mix(in oklab, var(--color-ink) 78%, var(--color-paper));
+  }
+  .word[data-state='clean'],
+  .word[data-state='hesitant'],
+  .word[data-state='missed'] {
+    background-size: 100% 3px;
+    transition:
+      color 120ms ease,
+      background-size 160ms var(--ease-out);
+  }
+  .word[data-state='clean'] {
+    color: var(--color-clean-ink);
+    background-image: linear-gradient(var(--color-clean), var(--color-clean));
+  }
+  .word[data-state='hesitant'] {
+    color: var(--color-drift-ink);
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--color-drift) 0 7px,
+      transparent 7px 11px
+    );
+  }
+  .word[data-state='missed'] {
+    color: var(--color-miss-ink);
+    background-image: repeating-linear-gradient(
+      90deg,
+      var(--color-miss) 0 3px,
+      transparent 3px 6px
+    );
+  }
+  .word[data-spoken='true'] {
+    background-color: var(--color-shelf);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .word {
+      cursor: help;
+    }
+    .word:hover {
+      background-color: var(--color-shelf);
+    }
+  }
+
+  .liaison {
+    display: inline-block;
+    width: 0.5em;
+    height: 0.3em;
+    margin: 0 0.02em;
+    vertical-align: -0.14em;
+    color: var(--color-ink-3);
+    overflow: visible;
+  }
+
+  /* Ink cursor: snaps word to word */
+  .ink-cursor,
+  .lens-tag {
+    transition: transform 140ms var(--ease-out);
+    will-change: transform;
+  }
+  .ink-cursor[data-snap='true'],
+  .lens-tag[data-snap='true'] {
+    transition: none;
+  }
+  .ink-cursor[data-stall='true'] {
+    background: var(--color-drift);
+  }
+
+  /* Star award */
+  .star-pop {
+    opacity: 0;
+    transform: scale(0.86);
+    animation: star-pop 200ms var(--ease-out) forwards;
+  }
+  @keyframes star-pop {
+    to {
+      opacity: 1;
+      transform: scale(1);
+    }
+  }
+
+  /* Panels that arrive (scorecard, notices) */
+  .arrive {
+    animation: arrive 220ms var(--ease-out) both;
+  }
+  @keyframes arrive {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+
+  .live-dot {
+    animation: live 1.4s ease-in-out infinite;
+  }
+  @keyframes live {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  /* Range input themed from the palette */
+  .range {
+    -webkit-appearance: none;
+    appearance: none;
+    height: 20px;
+    background: transparent;
+    width: 100%;
+  }
+  .range::-webkit-slider-runnable-track {
+    height: 2px;
+    background: linear-gradient(
+      90deg,
+      var(--color-ink) var(--fill, 50%),
+      var(--color-rule) var(--fill, 50%)
+    );
+    border-radius: 2px;
+  }
+  .range::-moz-range-track {
+    height: 2px;
+    background: var(--color-rule);
+    border-radius: 2px;
+  }
+  .range::-moz-range-progress {
+    height: 2px;
+    background: var(--color-ink);
+  }
+  .range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 14px;
+    height: 14px;
+    margin-top: -6px;
+    border-radius: 999px;
+    background: var(--color-sheet);
+    border: 2px solid var(--color-ink);
+    transition: transform 120ms var(--ease-out);
+  }
+  .range::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+    border-radius: 999px;
+    background: var(--color-sheet);
+    border: 2px solid var(--color-ink);
+  }
+  .range:active::-webkit-slider-thumb {
+    transform: scale(1.15);
+  }
+  .range:disabled {
+    opacity: 0.45;
+  }
+
+  .tooltip {
+    transform-origin: var(--origin, 50% 100%);
+    transition:
+      opacity 125ms var(--ease-out),
+      transform 125ms var(--ease-out);
+  }
+  .tooltip[data-open='false'] {
+    opacity: 0;
+    transform: scale(0.97) translateY(2px);
+    pointer-events: none;
+  }
+  .tooltip[data-instant='true'] {
+    transition-duration: 0ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ink-cursor,
+  .lens-tag {
+    transition: none;
+  }
+  .word[data-state] {
+    transition: color 120ms ease;
+  }
+  .star-pop {
+    animation: fade-only 160ms ease forwards;
+    transform: none;
+  }
+  .arrive {
+    animation: fade-only 160ms ease both;
+  }
+  .live-dot {
+    animation: none;
+  }
+  .press:active:not(:disabled) {
+    transform: none;
+  }
+  @keyframes fade-only {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+/* Pacer bar over the passage and its tick on the pace track */
+.pacer,
+.pace-tick {
+  background: var(--color-ink-4);
+  transition: background-color 160ms ease;
+}
+.pacer[data-drift='true'],
+.pace-tick[data-drift='true'] {
+  background: var(--color-drift);
+}
+/* On pace: pacer and ink cursor become one mark */
+.pacer[data-merge='true'],
+.pace-tick[data-merge='true'] {
+  background: var(--color-ink);
+}
